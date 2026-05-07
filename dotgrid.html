@@ -1,46 +1,348 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dot Grid Generator</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --card-bg: #ffffff;
+    --fg: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --input-bg: #ffffff;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --focus-ring: rgba(37, 99, 235, 0.25);
+    --shadow: 0 20px 25px -5px rgba(0,0,0,0.08), 0 8px 10px -6px rgba(0,0,0,0.05);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --card-bg: #1e293b;
+    --fg: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --input-bg: #0f172a;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --focus-ring: rgba(59, 130, 246, 0.3);
+    --shadow: 0 20px 25px -5px rgba(0,0,0,0.4), 0 8px 10px -6px rgba(0,0,0,0.3);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --input-bg: #0f172a;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --focus-ring: rgba(59, 130, 246, 0.3);
+      --shadow: 0 20px 25px -5px rgba(0,0,0,0.4), 0 8px 10px -6px rgba(0,0,0,0.3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 720px;
+    padding: 2.5rem;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .theme-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--fg);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .theme-toggle:hover { background: var(--border); }
+
+  .section {
+    margin-bottom: 1.75rem;
+  }
+
+  .section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.35rem;
+    color: var(--fg);
+  }
+
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--fg);
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .margin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+  }
+
+  .checkbox-row input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .checkbox-row label {
+    margin: 0;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+
+  .actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .btn {
+    display: inline-block;
+    text-align: center;
+    padding: 0.85rem 1.5rem;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: background 0.2s, transform 0.1s;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: scale(0.98); }
+
+  .footer {
+    margin-top: 1.5rem;
+    text-align: right;
+  }
+
+  .footer a {
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .footer a:hover { color: var(--accent); text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 1rem; }
+    .card { padding: 1.5rem; }
+    .row, .row-3, .margin-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
 <body>
-<div>
-  <strong>Output:</strong>
-  <select id="paper">
-    <option value="a4">A4</option>
-    <option value="a5">A5</option>
-    <option value="letter" selected="selected">US Letter</option>
-    <option value="halfletter">Half Letter</option>
-  </select>
-</div>
-<div>
-  <strong>Units:</strong>
-  <select id="units">
-    <option value="72">inches</option>
-    <option value="2.83465" selected="selected">mm</option>
-  </select>
-</div>
-<div>
-  <strong>Margin</strong>
-  left: <input id="marginL" type="text" maxlength="5" value="5" style="width:30px"/>
-  top: <input id="marginT" type="text" maxlength="5" value="5" style="width:30px"/>
-  right: <input id="marginR" type="text" maxlength="5" value="5" style="width:30px"/>
-  bottom: <input id="marginB" type="text" maxlength="5" value="5" style="width:30px"/>
-</div>
-<div>
-  <strong>Dot</strong>
-    size: <input id="dsize" type="text" maxlength="5" value="0.25" style="width:60px"/>
-    spacing: <input id="dspace" type="text" maxlength="5" value="5" style="width:60px"/>
-    opacity: <input id="dgray" type="number" min="0.1" max="1.0" step="0.1" value="0.5"/>
-</div>
-<div>
-  <strong>Mirrored second page</strong> <input id="twosided" type="checkbox"/>
+  <div class="card">
+    <header>
+      <h1>Dot Grid Generator</h1>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">🌙 Dark</button>
+    </header>
 
-<div>
-<a id="download" download="dotgrid.pdf">Download</a>
-</div>
+    <div class="section">
+      <div class="section-title">Page Setup</div>
+      <div class="row">
+        <div>
+          <label for="paper">Paper Size</label>
+          <select id="paper">
+            <option value="a4">A4</option>
+            <option value="a5">A5</option>
+            <option value="letter" selected>US Letter</option>
+            <option value="halfletter">Half Letter</option>
+          </select>
+        </div>
+        <div>
+          <label for="units">Units</label>
+          <select id="units">
+            <option value="72">inches</option>
+            <option value="2.83465" selected>mm</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
-<div>
-<a href="https://v.cx/2024/10/dotgrid">About</a>
-</div>
+    <div class="section">
+      <div class="section-title">Margins</div>
+      <div class="margin-grid">
+        <div>
+          <label for="marginL">Left</label>
+          <input id="marginL" type="text" maxlength="5" value="5">
+        </div>
+        <div>
+          <label for="marginR">Right</label>
+          <input id="marginR" type="text" maxlength="5" value="5">
+        </div>
+        <div>
+          <label for="marginT">Top</label>
+          <input id="marginT" type="text" maxlength="5" value="5">
+        </div>
+        <div>
+          <label for="marginB">Bottom</label>
+          <input id="marginB" type="text" maxlength="5" value="5">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Dot Style</div>
+      <div class="row-3">
+        <div>
+          <label for="dsize">Size</label>
+          <input id="dsize" type="text" maxlength="5" value="0.25">
+        </div>
+        <div>
+          <label for="dspace">Spacing</label>
+          <input id="dspace" type="text" maxlength="5" value="5">
+        </div>
+        <div>
+          <label for="dgray">Opacity</label>
+          <input id="dgray" type="number" min="0.1" max="1.0" step="0.1" value="0.5">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="checkbox-row">
+        <input id="twosided" type="checkbox">
+        <label for="twosided">Mirrored second page</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a id="download" class="btn" download="dotgrid.pdf">Download PDF</a>
+    </div>
+
+    <div class="footer">
+      <a href="https://v.cx/2024/10/dotgrid">About</a>
+    </div>
+  </div>
 
 <script>
+// Theme handling
+const themeToggle = document.getElementById('themeToggle');
+const htmlEl = document.documentElement;
+
+function setThemeLabel(isDark) {
+  themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+
+function applyTheme(theme) {
+  if (theme === 'dark') {
+    htmlEl.setAttribute('data-theme', 'dark');
+    setThemeLabel(true);
+  } else if (theme === 'light') {
+    htmlEl.setAttribute('data-theme', 'light');
+    setThemeLabel(false);
+  } else {
+    htmlEl.removeAttribute('data-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setThemeLabel(prefersDark);
+  }
+}
+
+const savedTheme = localStorage.getItem('dotgrid-theme');
+applyTheme(savedTheme);
+
+themeToggle.addEventListener('click', () => {
+  const current = htmlEl.getAttribute('data-theme');
+  let next;
+  if (current === 'dark') {
+    next = 'light';
+  } else if (current === 'light') {
+    next = 'dark';
+  } else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    next = prefersDark ? 'light' : 'dark';
+  }
+  localStorage.setItem('dotgrid-theme', next);
+  applyTheme(next);
+});
 
 function pdf(mleft, mright, mtop, mbot, width, height, gray, radius, spacing) {
   t = `%PDF-1.2 
@@ -213,7 +515,6 @@ for (let i = 0; i < inputs.length; ++i) {
 }
 
 updateValue()
-
 </script>
 </body>
 </html>
