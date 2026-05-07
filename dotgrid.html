@@ -347,6 +347,7 @@
   </div>
 
 <script>
+"use strict";
 // Theme handling
 const themeToggle = document.getElementById('themeToggle');
 const htmlEl = document.documentElement;
@@ -388,7 +389,7 @@ themeToggle.addEventListener('click', () => {
 });
 
 function pdf(mleft, mright, mtop, mbot, width, height, gray, radius, spacing) {
-  t = `%PDF-1.2 
+  let t = `%PDF-1.2 
 1 0 obj
 <<
 /Pages 2 0 R
@@ -411,23 +412,24 @@ endobj
 >>
 endobj
 4 0 obj << >>
-`
-  hspace = width - mleft - mright
-  hoffset = mleft + (hspace % spacing / 2)
-  hdots = Math.trunc(hspace / spacing) + 1
-  vspace = height - mtop - mbot
-  voffset = mbot + (vspace % spacing / 2)
-  vdots = Math.trunc(vspace / spacing) + 1
-  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots)
+`;
+  const hspace = width - mleft - mright;
+  const hoffset = mleft + (hspace % spacing / 2);
+  const hdots = Math.trunc(hspace / spacing) + 1;
+  const vspace = height - mtop - mbot;
+  const voffset = mbot + (vspace % spacing / 2);
+  const vdots = Math.trunc(vspace / spacing) + 1;
+  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots);
   t += `endobj
 trailer
 <</Root 1 0 R>>
 %%EOF
-`
-  return t
+`;
+  return t;
 }
+
 function twoSidedPdf(mleft, mright, mtop, mbot, width, height, gray, radius, spacing) {
-  t = `%PDF-1.2 
+  let t = `%PDF-1.2 
 1 0 obj
 <<
 /Pages 2 0 R
@@ -450,14 +452,14 @@ endobj
 >>
 endobj
 4 0 obj << >>
-`
-  hspace = width - mleft - mright
-  hoffset = mleft + (hspace % spacing / 2)
-  hdots = Math.trunc(hspace / spacing) + 1
-  vspace = height - mtop - mbot
-  voffset = mbot + (vspace % spacing / 2)
-  vdots = Math.trunc(vspace / spacing) + 1
-  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots)
+`;
+  const hspace = width - mleft - mright;
+  let hoffset = mleft + (hspace % spacing / 2);
+  const hdots = Math.trunc(hspace / spacing) + 1;
+  const vspace = height - mtop - mbot;
+  const voffset = mbot + (vspace % spacing / 2);
+  const vdots = Math.trunc(vspace / spacing) + 1;
+  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots);
   t += `endobj
 5 0 obj
 <<
@@ -467,15 +469,15 @@ endobj
 >>
 endobj
 6 0 obj << >>
-`
-  hoffset = mright + (hspace % spacing / 2)
-  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots)
+`;
+  hoffset = mright + (hspace % spacing / 2);
+  t += dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots);
   t += `endobj 
 trailer
 <</Root 1 0 R>>
 %%EOF
-`
-  return t
+`;
+  return t;
 }
 
 function dotGraphics(gray, radius, spacing, hoffset, voffset, hdots, vdots) {
@@ -502,12 +504,13 @@ f
 }
 
 function dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots) {
-  return `stream
+  let t = `stream
 q
 ${gray} g
 ` + dotGraphics(gray, radius, spacing, hoffset, voffset, hdots, vdots) + `Q
 endstream
 `;
+  return t;
 }
 
 function dualGridPdf(mleft, mright, mtop, mbot, origWidth, origHeight, gray, radius, spacing) {
@@ -729,56 +732,41 @@ function drawPreview() {
 }
 
 function updateValue() {
-  scale = parseFloat(document.getElementById("units").value)
-  ml = parseFloat(document.getElementById("marginL").value) * scale
-  mr = parseFloat(document.getElementById("marginR").value) * scale
-  mt = parseFloat(document.getElementById("marginT").value) * scale
-  mb = parseFloat(document.getElementById("marginB").value) * scale
-  dgray = parseFloat(document.getElementById("dgray").value)
-  dsize = parseFloat(document.getElementById("dsize").value) * scale
-  dspace = parseFloat(document.getElementById("dspace").value) * scale
+  const scale = parseFloat(document.getElementById("units").value);
+  const ml = parseFloat(document.getElementById("marginL").value) * scale;
+  const mr = parseFloat(document.getElementById("marginR").value) * scale;
+  const mt = parseFloat(document.getElementById("marginT").value) * scale;
+  const mb = parseFloat(document.getElementById("marginB").value) * scale;
+  const dgray = parseFloat(document.getElementById("dgray").value);
+  const dsize = parseFloat(document.getElementById("dsize").value) * scale;
+  const dspace = parseFloat(document.getElementById("dspace").value) * scale;
+  let width, height;
   switch (document.getElementById("paper").value) {
-  case "a4":
-    width = 595.28
-    height = 841.89
-    break;
-  case "a5":
-    width = 420.94
-    height = 595.28
-    break;
-  case "letter":
-    width = 612
-    height = 792
-    break;
-  case "halfletter":
-    width = 396
-    height = 612
-    break;
+    case "a4": width = 595.28; height = 841.89; break;
+    case "a5": width = 420.94; height = 595.28; break;
+    case "letter": width = 612; height = 792; break;
+    case "halfletter": width = 396; height = 612; break;
+    default: width = 612; height = 792;
   }
-  twosided = document.getElementById("twosided").checked
-  dualgrid = document.getElementById("dualgrid").checked
+  const twosided = document.getElementById("twosided").checked;
+  const dualgrid = document.getElementById("dualgrid").checked;
+  let t;
   if (dualgrid) {
-    t = dualGridPdf(ml, mr, mt, mb,
-            width, height,
-            dgray, dsize, dspace)
+    t = dualGridPdf(ml, mr, mt, mb, width, height, dgray, dsize, dspace);
   } else if (twosided) {
-    t = twoSidedPdf(ml, mr, mt, mb,
-            width, height,
-            dgray, dsize, dspace)
+    t = twoSidedPdf(ml, mr, mt, mb, width, height, dgray, dsize, dspace);
   } else {
-    t = pdf(ml, mr, mt, mb,
-            width, height,
-            dgray, dsize, dspace)
+    t = pdf(ml, mr, mt, mb, width, height, dgray, dsize, dspace);
   }
   document.getElementById("download").setAttribute("href",
-    "data:text/plain;charset=utf-8," + encodeURIComponent(t))
+    "data:application/pdf;base64," + btoa(unescape(encodeURIComponent(t))));
   drawPreview();
 }
 
 // Generic inputs (exclude mutually exclusive toggles)
-let inputs = ["paper", "units",
-              "marginL", "marginR", "marginT", "marginB",
-              "dsize", "dspace", "dgray"]
+const inputs = ["paper", "units",
+                "marginL", "marginR", "marginT", "marginB",
+                "dsize", "dspace", "dgray"];
 for (let i = 0; i < inputs.length; ++i) {
   const input = document.getElementById(inputs[i]);
   input.addEventListener("change", updateValue);
@@ -807,7 +795,7 @@ twoSidedEl.addEventListener("change", () => {
 
 window.addEventListener('resize', drawPreview);
 
-updateValue()
+updateValue();
 </script>
 </body>
 </html>
