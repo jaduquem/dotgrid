@@ -314,7 +314,7 @@
             <input id="dspace" type="text" maxlength="5" value="5">
           </div>
           <div>
-            <label for="dgray">Opacity</label>
+            <label for="dgray">Gray</label>
             <input id="dgray" type="number" min="0.1" max="1.0" step="0.1" value="0.5">
           </div>
         </div>
@@ -324,6 +324,10 @@
         <div class="checkbox-row">
           <input id="twosided" type="checkbox">
           <label for="twosided">Mirrored second page</label>
+        </div>
+        <div class="checkbox-row">
+          <input id="dualgrid" type="checkbox">
+          <label for="dualgrid">Dual Grid (Landscape)</label>
         </div>
       </div>
 
@@ -474,33 +478,91 @@ trailer
   return t
 }
 
-function dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots) {
-  t = `stream
-q
-${gray} g
-`
-  unitcircle = `1 0 m
+function dotGraphics(gray, radius, spacing, hoffset, voffset, hdots, vdots) {
+  let g = '';
+  const unitcircle = `1 0 m
 1 0.55228475 0.55228475 1 0 1 c
 -0.55228475 1 -1 0.55228475 -1 0 c
 -1 -0.55228475 -0.55228475 -1 0 -1 c
 0.55228475 -1 1 -0.55228475 1 0 c
 f
-`
-  rStr = radius.toString()
+`;
+  const rStr = radius.toString();
   for (let x = 0; x < hdots; ++x) {
     for (let y = 0; y < vdots; ++y) {
-      t += "q\n"
-      t += rStr + " 0 0 " + rStr + " "
-      t += (hoffset + spacing * x).toString() + " "
-      t += (voffset + spacing * y).toString() + " cm\n"
-      t += unitcircle
-      t += "Q\n"
+      g += "q\n";
+      g += rStr + " 0 0 " + rStr + " ";
+      g += (hoffset + spacing * x).toString() + " ";
+      g += (voffset + spacing * y).toString() + " cm\n";
+      g += unitcircle;
+      g += "Q\n";
     }
   }
+  return g;
+}
+
+function dotStream(gray, radius, spacing, hoffset, voffset, hdots, vdots) {
+  return `stream
+q
+${gray} g
+` + dotGraphics(gray, radius, spacing, hoffset, voffset, hdots, vdots) + `Q
+endstream
+`;
+}
+
+function dualGridPdf(mleft, mright, mtop, mbot, origWidth, origHeight, gray, radius, spacing) {
+  const width = origHeight;
+  const height = origWidth;
+  const halfWidth = width / 2;
+
+  let t = `%PDF-1.2 
+1 0 obj
+<<
+/Pages 2 0 R
+/Type /Catalog
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/MediaBox [ 0 0 ${width} ${height} ]
+/Kids [3 0 R]
+/Count 1
+>>
+endobj
+3 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/Contents 4 0 R
+>>
+endobj
+4 0 obj << >>
+`;
+
+  const vspace = height - mtop - mbot;
+  const voffset = mbot + (vspace % spacing / 2);
+  const vdots = Math.trunc(vspace / spacing) + 1;
+
+  const hspace = halfWidth - mleft - mright;
+  const hoffset = mleft + (hspace % spacing / 2);
+  const hdots = Math.trunc(hspace / spacing) + 1;
+  const hoffset2 = halfWidth + mleft + (hspace % spacing / 2);
+
+  t += `stream
+q
+${gray} g
+`;
+  t += dotGraphics(gray, radius, spacing, hoffset, voffset, hdots, vdots);
+  t += dotGraphics(gray, radius, spacing, hoffset2, voffset, hdots, vdots);
   t += `Q
 endstream
-`
-  return t
+endobj
+trailer
+<</Root 1 0 R>>
+%%EOF
+`;
+  return t;
 }
 
 function drawPreview() {
@@ -525,6 +587,7 @@ function drawPreview() {
   const dgray = parseFloat(document.getElementById("dgray").value);
   const dsize = parseFloat(document.getElementById("dsize").value) * scale;
   const dspace = parseFloat(document.getElementById("dspace").value) * scale;
+  const dualGrid = document.getElementById("dualgrid").checked;
 
   let width, height;
   switch (document.getElementById("paper").value) {
@@ -533,6 +596,12 @@ function drawPreview() {
     case "letter": width = 612; height = 792; break;
     case "halfletter": width = 396; height = 612; break;
     default: width = 612; height = 792;
+  }
+
+  if (dualGrid) {
+    const tmp = width;
+    width = height;
+    height = tmp;
   }
 
   const padding = 20;
@@ -557,36 +626,102 @@ function drawPreview() {
   ctx.strokeStyle = 'rgba(100, 100, 100, 0.35)';
   ctx.lineWidth = 1;
 
-  const leftX = offsetX + ml * s;
-  const rightX = offsetX + (width - mr) * s;
-  const topY = offsetY + mt * s;
-  const bottomY = offsetY + (height - mb) * s;
+  if (dualGrid) {
+    const halfWidth = width / 2;
 
-  ctx.beginPath(); ctx.moveTo(leftX, offsetY); ctx.lineTo(leftX, offsetY + height * s); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(rightX, offsetY); ctx.lineTo(rightX, offsetY + height * s); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(offsetX, topY); ctx.lineTo(offsetX + width * s, topY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(offsetX, bottomY); ctx.lineTo(offsetX + width * s, bottomY); ctx.stroke();
+    // Center guide line
+    const centerX = offsetX + halfWidth * s;
+    ctx.beginPath(); ctx.moveTo(centerX, offsetY); ctx.lineTo(centerX, offsetY + height * s); ctx.stroke();
 
-  ctx.setLineDash([]);
+    // Left half margin guides
+    const leftX = offsetX + ml * s;
+    const rightXLeftHalf = offsetX + (halfWidth - mr) * s;
+    const topY = offsetY + mt * s;
+    const bottomY = offsetY + (height - mb) * s;
 
-  // Dots
-  const hspace = width - ml - mr;
-  const hoffset = ml + (hspace % dspace) / 2;
-  const hdots = Math.trunc(hspace / dspace) + 1;
-  const vspace = height - mt - mb;
-  const voffset = mb + (vspace % dspace) / 2;
-  const vdots = Math.trunc(vspace / dspace) + 1;
+    ctx.beginPath(); ctx.moveTo(leftX, offsetY); ctx.lineTo(leftX, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rightXLeftHalf, offsetY); ctx.lineTo(rightXLeftHalf, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX, topY); ctx.lineTo(offsetX + halfWidth * s, topY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX, bottomY); ctx.lineTo(offsetX + halfWidth * s, bottomY); ctx.stroke();
 
-  ctx.fillStyle = `rgba(0, 0, 0, ${dgray})`;
-  const dotRadius = Math.max(dsize * s, 1.2);
+    // Right half margin guides
+    const leftXRightHalf = offsetX + halfWidth * s + ml * s;
+    const rightX = offsetX + (width - mr) * s;
 
-  for (let x = 0; x < hdots; ++x) {
-    for (let y = 0; y < vdots; ++y) {
-      const cx = offsetX + (hoffset + x * dspace) * s;
-      const cy = offsetY + (height - voffset - y * dspace) * s;
-      ctx.beginPath();
-      ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.beginPath(); ctx.moveTo(leftXRightHalf, offsetY); ctx.lineTo(leftXRightHalf, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rightX, offsetY); ctx.lineTo(rightX, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX + halfWidth * s, topY); ctx.lineTo(offsetX + width * s, topY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX + halfWidth * s, bottomY); ctx.lineTo(offsetX + width * s, bottomY); ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // Dots
+    const hspace = halfWidth - ml - mr;
+    const hoffset = ml + (hspace % dspace) / 2;
+    const hdots = Math.trunc(hspace / dspace) + 1;
+    const vspace = height - mt - mb;
+    const voffset = mb + (vspace % dspace) / 2;
+    const vdots = Math.trunc(vspace / dspace) + 1;
+
+    const grayVal = Math.round(dgray * 255);
+    ctx.fillStyle = `rgb(${grayVal}, ${grayVal}, ${grayVal})`;
+    const dotRadius = Math.max(dsize * s, 1.2);
+
+    // Left half dots
+    for (let x = 0; x < hdots; ++x) {
+      for (let y = 0; y < vdots; ++y) {
+        const cx = offsetX + (hoffset + x * dspace) * s;
+        const cy = offsetY + (height - voffset - y * dspace) * s;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Right half dots
+    const hoffset2 = halfWidth + ml + (hspace % dspace) / 2;
+    for (let x = 0; x < hdots; ++x) {
+      for (let y = 0; y < vdots; ++y) {
+        const cx = offsetX + (hoffset2 + x * dspace) * s;
+        const cy = offsetY + (height - voffset - y * dspace) * s;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
+    const leftX = offsetX + ml * s;
+    const rightX = offsetX + (width - mr) * s;
+    const topY = offsetY + mt * s;
+    const bottomY = offsetY + (height - mb) * s;
+
+    ctx.beginPath(); ctx.moveTo(leftX, offsetY); ctx.lineTo(leftX, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rightX, offsetY); ctx.lineTo(rightX, offsetY + height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX, topY); ctx.lineTo(offsetX + width * s, topY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(offsetX, bottomY); ctx.lineTo(offsetX + width * s, bottomY); ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // Dots
+    const hspace = width - ml - mr;
+    const hoffset = ml + (hspace % dspace) / 2;
+    const hdots = Math.trunc(hspace / dspace) + 1;
+    const vspace = height - mt - mb;
+    const voffset = mb + (vspace % dspace) / 2;
+    const vdots = Math.trunc(vspace / dspace) + 1;
+
+    const grayVal = Math.round(dgray * 255);
+    ctx.fillStyle = `rgb(${grayVal}, ${grayVal}, ${grayVal})`;
+    const dotRadius = Math.max(dsize * s, 1.2);
+
+    for (let x = 0; x < hdots; ++x) {
+      for (let y = 0; y < vdots; ++y) {
+        const cx = offsetX + (hoffset + x * dspace) * s;
+        const cy = offsetY + (height - voffset - y * dspace) * s;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -621,7 +756,12 @@ function updateValue() {
     break;
   }
   twosided = document.getElementById("twosided").checked
-  if (twosided) {
+  dualgrid = document.getElementById("dualgrid").checked
+  if (dualgrid) {
+    t = dualGridPdf(ml, mr, mt, mb,
+            width, height,
+            dgray, dsize, dspace)
+  } else if (twosided) {
     t = twoSidedPdf(ml, mr, mt, mb,
             width, height,
             dgray, dsize, dspace)
@@ -635,10 +775,10 @@ function updateValue() {
   drawPreview();
 }
 
+// Generic inputs (exclude mutually exclusive toggles)
 let inputs = ["paper", "units",
               "marginL", "marginR", "marginT", "marginB",
-              "dsize", "dspace", "dgray",
-              "twosided"]
+              "dsize", "dspace", "dgray"]
 for (let i = 0; i < inputs.length; ++i) {
   const input = document.getElementById(inputs[i]);
   input.addEventListener("change", updateValue);
@@ -650,6 +790,20 @@ for (const id of liveInputs) {
   const el = document.getElementById(id);
   if (el) el.addEventListener("input", updateValue);
 }
+
+// Mutually exclusive toggles
+const dualGridEl = document.getElementById("dualgrid");
+const twoSidedEl = document.getElementById("twosided");
+
+dualGridEl.addEventListener("change", () => {
+  if (dualGridEl.checked) twoSidedEl.checked = false;
+  updateValue();
+});
+
+twoSidedEl.addEventListener("change", () => {
+  if (twoSidedEl.checked) dualGridEl.checked = false;
+  updateValue();
+});
 
 window.addEventListener('resize', drawPreview);
 
