@@ -1,0 +1,7 @@
+#!/bin/bash
+set -e
+
+PORT=8000
+
+echo "Serving dotgrid on http://0.0.0.0:${PORT}/dotgrid.html"
+python3 -m http.server ${PORT} --bind 0.0.0.0
